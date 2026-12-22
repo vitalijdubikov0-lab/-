@@ -1,0 +1,9 @@
+{
+  "name": "Крестики-нолики",
+  "short_name": "Тик-Так-То",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1e3c72",
+  "theme_color": "#1e3c72"
+}
