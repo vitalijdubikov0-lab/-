@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Крестики-нолики</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg1: #1e3c72; --bg2: #2a5298;
+    --panel: rgba(255,255,255,0.08);
+    --cell: rgba(255,255,255,0.12);
+    --cell-hover: rgba(255,255,255,0.25);
+    --cell-grad1: rgba(255,255,255,0.18);
+    --cell-grad2: rgba(255,255,255,0.06);
+    --text: #ffffff; --muted: rgba(255,255,255,0.75);
+    --board-bg: rgba(0,0,0,0.25); --score-bg: rgba(0,0,0,0.25);
+    --accent: #ffd93d; --accent-text: #1e3c72;
+    --border: rgba(255,255,255,0.3);
+    --shadow: rgba(0,0,0,0.4); --cell-shadow: rgba(0,0,0,0.35);
+  }
+  body[data-theme="dark"] {
+    --bg1: #0f0f1a; --bg2: #1a1a2e;
+    --panel: rgba(255,255,255,0.05); --cell: rgba(255,255,255,0.08);
+    --cell-hover: rgba(255,255,255,0.18);
+    --cell-grad1: rgba(255,255,255,0.12); --cell-grad2: rgba(255,255,255,0.03);
+    --text: #e8e8f0; --muted: rgba(232,232,240,0.65);
+    --board-bg: rgba(0,0,0,0.5); --score-bg: rgba(0,0,0,0.4);
+    --accent: #8b7cf6; --accent-text: #ffffff;
+    --border: rgba(255,255,255,0.18);
+    --shadow: rgba(0,0,0,0.6); --cell-shadow: rgba(0,0,0,0.5);
+  }
+  body[data-theme="white"] {
+    --bg1: #f4f6fb; --bg2: #dfe6f5;
+    --panel: rgba(255,255,255,0.75); --cell: rgba(255,255,255,0.9);
+    --cell-hover: #ffffff;
+    --cell-grad1: #ffffff; --cell-grad2: #eef2fb;
+    --text: #1f2740; --muted: rgba(31,39,64,0.65);
+    --board-bg: rgba(31,39,64,0.12); --score-bg: rgba(31,39,64,0.08);
+    --accent: #2a5298; --accent-text: #ffffff;
+    --border: rgba(31,39,64,0.25);
+    --shadow: rgba(31,39,64,0.2); --cell-shadow: rgba(31,39,64,0.15);
+  }
+  body[data-theme="black"] {
+    --bg1: #000000; --bg2: #111111;
+    --panel: rgba(255,255,255,0.05); --cell: rgba(255,255,255,0.06);
+    --cell-hover: rgba(255,255,255,0.15);
+    --cell-grad1: rgba(255,255,255,0.09); --cell-grad2: rgba(255,255,255,0.02);
+    --text: #ffffff; --muted: rgba(255,255,255,0.55);
+    --board-bg: rgba(255,255,255,0.04); --score-bg: rgba(255,255,255,0.06);
+    --accent: #ffd93d; --accent-text: #000000;
+    --border: rgba(255,255,255,0.2);
+    --shadow: rgba(0,0,0,0.8); --cell-shadow: rgba(0,0,0,0.6);
+  }
+  body[data-theme="neon"] {
+    --bg1: #0b0c2a; --bg2: #1a0b3a;
+    --panel: rgba(120,80,255,0.12); --cell: rgba(120,80,255,0.18);
+    --cell-hover: rgba(180,140,255,0.35);
+    --cell-grad1: rgba(140,100,255,0.28); --cell-grad2: rgba(80,40,180,0.12);
+    --text: #e9e6ff; --muted: rgba(233,230,255,0.7);
+    --board-bg: rgba(60,20,120,0.4); --score-bg: rgba(120,80,255,0.18);
+    --accent: #00f0ff; --accent-text: #0b0c2a;
+    --border: rgba(180,140,255,0.35);
+    --shadow: rgba(0,240,255,0.25); --cell-shadow: rgba(60,20,120,0.5);
+  }
+  body[data-theme="forest"] {
+    --bg1: #1b3a2f; --bg2: #2d5a3d;
+    --panel: rgba(255,255,255,0.07); --cell: rgba(255,255,255,0.1);
+    --cell-hover: rgba(255,255,255,0.22);
+    --cell-grad1: rgba(255,255,255,0.16); --cell-grad2: rgba(255,255,255,0.04);
+    --text: #eafaf0; --muted: rgba(234,250,240,0.7);
+    --board-bg: rgba(0,0,0,0.3); --score-bg: rgba(0,0,0,0.25);
+    --accent: #ffd93d; --accent-text: #1b3a2f;
+    --border: rgba(255,255,255,0.25);
+    --shadow: rgba(0,0,0,0.5); --cell-shadow: rgba(0,0,0,0.4);
+  }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2));
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text);
+    transition: background 0.5s ease, color 0.4s ease;
+  }
+  .container {
+    text-align: center; padding: 24px 30px;
+    background: var(--panel); border-radius: 20px;
+    box-shadow: 0 10px 40px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+    transition: background 0.4s ease, box-shadow 0.4s ease;
+  }
+  h1 {
+    margin-bottom: 14px; font-size: 22px; letter-spacing: 2px;
+    text-shadow: 0 2px 10px var(--shadow);
+    transition: color 0.4s ease;
+  }
+
+  .scoreboard {
+    display: flex; align-items: center; justify-content: center;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .score {
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 68px; padding: 7px 11px;
+    background: linear-gradient(145deg, var(--score-bg), transparent);
+    border-radius: 12px; border: 1px solid var(--border);
+    transition: background 0.4s ease, transform 0.2s ease, border-color 0.4s ease;
+  }
+  .score .label { font-size: 12px; letter-spacing: 1px; opacity: 0.8; margin-bottom: 2px; transition: color 0.4s; }
+  .score .value { font-size: 23px; font-weight: bold; transition: color 0.3s ease; }
+  .score.x .value { color: var(--color-x, #ffd93d); }
+  .score.o .value { color: var(--color-o, #6bcB77); }
+  .score.draw .value { color: var(--muted); }
+
+  #resetScore {
+    margin-left: 6px; width: 34px; height: 34px;
+    border-radius: 50%; border: 2px solid var(--border);
+    background: transparent; color: var(--text);
+    font-size: 18px; cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #resetScore:hover { background: var(--cell-hover); border-color: var(--muted); transform: rotate(-90deg); }
+
+  .modes, .difficulty {
+    display: flex; gap: 8px; justify-content: center;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .modes button, .difficulty button {
+    padding: 7px 14px; font-size: 13px;
+    border: 2px solid var(--border); background: transparent;
+    color: var(--text); border-radius: 8px; cursor: pointer;
+    transition: all 0.25s ease;
+  }
+  .modes button:hover, .difficulty button:hover { background: var(--cell-hover); transform: translateY(-1px); }
+  .modes button.active, .difficulty button.active {
+    background: var(--accent); color: var(--accent-text);
+    border-color: var(--accent); font-weight: bold;
+    box-shadow: 0 3px 12px var(--shadow);
+  }
+  .difficulty.hidden { display: none; }
+
+  #status { margin-bottom: 12px; font-size: 19px; height: 26px; font-weight: 600; transition: color 0.4s ease; }
+
+  .board {
+    display: grid; grid-template-columns: repeat(3, 96px); grid-template-rows: repeat(3, 96px);
+    gap: 10px; margin: 0 auto 18px;
+    background: var(--board-bg); padding: 12px; border-radius: 18px;
+    box-shadow: inset 0 4px 20px var(--cell-shadow), 0 6px 24px var(--shadow);
+    transition: background 0.4s ease, box-shadow 0.4s ease;
+  }
+  .cell {
+    background: linear-gradient(145deg, var(--cell-grad1), var(--cell-grad2));
+    border-radius: 14px; cursor: pointer; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px var(--cell-shadow), inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -2px 6px rgba(0,0,0,0.15);
+    transition: background 0.3s ease, transform 0.15s ease, box-shadow 0.3s ease;
+    user-select: none; overflow: hidden;
+  }
+  .cell:hover:not(.taken) {
+    background: linear-gradient(145deg, var(--cell-hover), var(--cell-grad1));
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 8px 18px var(--cell-shadow), inset 0 1px 0 rgba(255,255,255,0.35), inset 0 -2px 8px rgba(0,0,0,0.2);
+  }
+  .cell:active:not(.taken) { transform: translateY(0) scale(0.98); }
+  .cell.taken { cursor: default; }
+
+  .cell svg { width: 62%; height: 62%; display: block; overflow: visible; }
+  .cell.x svg { color: var(--color-x, #ffd93d); }
+  .cell.o svg { color: var(--color-o, #6bcB77); }
+  .cell svg path, .cell svg circle {
+    fill: none; stroke: currentColor;
+    stroke-linecap: round; stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));
+  }
+
+  .cell.x svg path { stroke-width: 10; }
+  .cell.x svg .stroke1 { stroke-dasharray: 70; stroke-dashoffset: 70; animation: drawX1 0.3s ease forwards; }
+  .cell.x svg .stroke2 { stroke-dasharray: 70; stroke-dashoffset: 70; animation: drawX2 0.3s ease 0.18s forwards; }
+  @keyframes drawX1 { to { stroke-dashoffset: 0; } }
+  @keyframes drawX2 { to { stroke-dashoffset: 0; } }
+
+  .cell.o svg circle {
+    stroke-width: 10; stroke-dasharray: 190; stroke-dashoffset: 190;
+    transform-origin: center; animation: drawO 0.45s ease forwards;
+  }
+  @keyframes drawO {
+    0% { stroke-dashoffset: 190; transform: rotate(-90deg); }
+    100% { stroke-dashoffset: 0; transform: rotate(0); }
+  }
+
+  .cell.last {
+    box-shadow: 0 0 0 3px var(--text) inset, 0 0 16px var(--muted), 0 6px 16px var(--cell-shadow);
+  }
+  .cell.last svg { animation: lastBounce 0.4s ease; }
+  @keyframes lastBounce {
+    0% { transform: scale(1.15); }
+    60% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+
+  .cell.win {
+    background: linear-gradient(145deg, var(--cell-hover), var(--cell-grad1));
+    animation: winPulse 0.7s ease infinite alternate;
+    box-shadow: 0 0 20px var(--accent), 0 0 0 2px var(--accent) inset;
+  }
+  @keyframes winPulse { 0% { transform: scale(1); } 100% { transform: scale(1.06); } }
+
+  #restart {
+    padding: 11px 28px; font-size: 15px; font-weight: bold;
+    border: none; border-radius: 10px;
+    background: var(--accent); color: var(--accent-text);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.4s ease;
+    box-shadow: 0 4px 15px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.3);
+  }
+  #restart:hover { transform: translateY(-2px); box-shadow: 0 8px 22px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.4); }
+  #restart:active { transform: translateY(0) scale(0.98); }
+
+  .settings-toggle {
+    position: fixed; top: 16px; right: 16px;
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid var(--border); background: var(--panel);
+    color: var(--text); font-size: 20px; cursor: pointer;
+    backdrop-filter: blur(8px); transition: all 0.3s ease;
+    z-index: 10; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 14px var(--shadow);
+  }
+  .settings-toggle:hover { transform: rotate(45deg); background: var(--cell-hover); }
+
+  .settings-panel {
+    position: fixed; top: 16px; right: 70px; width: 260px;
+    background: var(--panel); backdrop-filter: blur(14px);
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 10px 40px var(--shadow), inset 0 1px 0 rgba(255,255,255,0.1);
+    border: 1px solid var(--border); text-align: left;
+    transform: translateX(20px); opacity: 0; pointer-events: none;
+    transition: all 0.3s ease; z-index: 9;
+  }
+  .settings-panel.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .settings-panel h3 { font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .theme-btn {
+    padding: 8px 6px; font-size: 12px; border-radius: 8px;
+    border: 2px solid var(--border); background: transparent;
+    color: var(--text); cursor: pointer; transition: all 0.2s ease;
+    display: flex; align-items: center; gap: 6px; justify-content: center;
+  }
+  .theme-btn:hover { background: var(--cell-hover); transform: translateY(-1px); }
+  .theme-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); font-weight: bold; }
+  .theme-swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border); flex-shrink: 0; }
+
+  .color-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+  .color-row input[type="color"] {
+    width: 36px; height: 28px; border: 2px solid var(--border);
+    border-radius: 6px; background: transparent; cursor: pointer; padding: 0;
+  }
+  .color-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 2px; }
+  .color-row input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+</style>
+</head>
+<body data-theme="default">
+
+  <button class="settings-toggle" id="settingsToggle" title="Настройки">⚙</button>
+
+  <div class="settings-panel" id="settingsPanel">
+    <h3>Тема фона</h3>
+    <div class="theme-grid" id="themeGrid">
+      <button class="theme-btn active" data-theme="default"><span class="theme-swatch" style="background:linear-gradient(135deg,#1e3c72,#2a5298)"></span>Синяя</button>
+      <button class="theme-btn" data-theme="dark"><span class="theme-swatch" style="background:#0f0f1a"></span>Тёмная</button>
+      <button class="theme-btn" data-theme="white"><span class="theme-swatch" style="background:#f4f6fb"></span>Белая</button>
+      <button class="theme-btn" data-theme="black"><span class="theme-swatch" style="background:#000"></span>Чёрная</button>
+      <button class="theme-btn" data-theme="neon"><span class="theme-swatch" style="background:linear-gradient(135deg,#0b0c2a,#1a0b3a)"></span>Неон</button>
+      <button class="theme-btn" data-theme="forest"><span class="theme-swatch" style="background:linear-gradient(135deg,#1b3a2f,#2d5a3d)"></span>Лес</button>
+    </div>
+    <h3>Цвета символов</h3>
+    <div class="color-row"><span>Крестик X</span><input type="color" id="colorX" value="#ffd93d"></div>
+    <div class="color-row"><span>Нолик O</span><input type="color" id="colorO" value="#6bcB77"></div>
+  </div>
+
+  <div class="container">
+    <h1>КРЕСТИКИ-НОЛИКИ</h1>
+
+    <div class="scoreboard">
+      <div class="score x"><span class="label">X</span><span class="value" id="scoreX">0</span></div>
+      <div class="score draw"><span class="label">НИЧЬИ</span><span class="value" id="scoreDraw">0</span></div>
+      <div class="score o"><span class="label">O</span><span class="value" id="scoreO">0</span></div>
+      <button id="resetScore" title="Сбросить счёт">⟳</button>
+    </div>
+
+    <div class="modes">
+      <button data-mode="pvp" class="active">1 на 1 (человек)</button>
+      <button data-mode="pve">Против ИИ</button>
+    </div>
+
+    <div class="difficulty hidden" id="difficultyBox">
+      <button data-level="easy">Легко</button>
+      <button data-level="medium">Средне</button>
+      <button data-level="hard" class="active">Сложно (ИИ)</button>
+    </div>
+
+    <div id="status">Ход: X</div>
+    <div class="board" id="board"></div>
+    <button id="restart">Новая игра</button>
+  </div>
+
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const restartBtn = document.getElementById('restart');
+  const resetScoreBtn = document.getElementById('resetScore');
+  const modeBtns = document.querySelectorAll('.modes button');
+  const diffBtns = document.querySelectorAll('.difficulty button');
+  const difficultyBox = document.getElementById('difficultyBox');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDrawEl = document.getElementById('scoreDraw');
+
+  const settingsToggle = document.getElementById('settingsToggle');
+  const settingsPanel = document.getElementById('settingsPanel');
+  const themeBtns = document.querySelectorAll('.theme-btn');
+  const colorXInput = document.getElementById('colorX');
+  const colorOInput = document.getElementById('colorO');
+
+  const HUMAN = 'X';
+  const AI = 'O';
+  const winCombos = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  const SVG_X = `
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path class="stroke1" d="M22 22 L78 78" />
+      <path class="stroke2" d="M78 22 L22 78" />
+    </svg>`;
+  const SVG_O = `
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="30" />
+    </svg>`;
+
+  let board = Array(9).fill('');
+  let current = 'X';
+  let gameOver = false;
+  let mode = 'pvp';
+  let level = 'hard';
+  let aiThinking = false;
+  let lastMoveIndex = -1;
+  let score = { X: 0, O: 0, draw: 0 };
+
+  // === Настройки ===
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem('ttt_settings') || '{}');
+      if (s.theme) applyTheme(s.theme);
+      if (s.colorX) { colorXInput.value = s.colorX; document.documentElement.style.setProperty('--color-x', s.colorX); }
+      if (s.colorO) { colorOInput.value = s.colorO; document.documentElement.style.setProperty('--color-o', s.colorO); }
+    } catch(e) {}
+  }
+  function saveSettings() {
+    localStorage.setItem('ttt_settings', JSON.stringify({
+      theme: document.body.dataset.theme,
+      colorX: colorXInput.value,
+      colorO: colorOInput.value
+    }));
+  }
+  function applyTheme(theme) {
+    document.body.dataset.theme = theme;
+    themeBtns.forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  }
+
+  themeBtns.forEach(btn => btn.addEventListener('click', () => { applyTheme(btn.dataset.theme); saveSettings(); }));
+  colorXInput.addEventListener('input', () => { document.documentElement.style.setProperty('--color-x', colorXInput.value); saveSettings(); });
+  colorOInput.addEventListener('input', () => { document.documentElement.style.setProperty('--color-o', colorOInput.value); saveSettings(); });
+
+  settingsToggle.addEventListener('click', () => settingsPanel.classList.toggle('open'));
+  document.addEventListener('click', (e) => {
+    if (!settingsPanel.contains(e.target) && e.target !== settingsToggle) settingsPanel.classList.remove('open');
+  });
+
+  // === Счёт ===
+  function updateScoreUI() {
+    scoreXEl.textContent = score.X;
+    scoreOEl.textContent = score.O;
+    scoreDrawEl.textContent = score.draw;
+  }
+  resetScoreBtn.addEventListener('click', () => { score = { X: 0, O: 0, draw: 0 }; updateScoreUI(); restart(); });
+
+  // === Режимы ===
+  modeBtns.forEach(btn => btn.addEventListener('click', () => {
+    modeBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.mode;
+    difficultyBox.classList.toggle('hidden', mode !== 'pve');
+    restart();
+  }));
+  diffBtns.forEach(btn => btn.addEventListener('click', () => {
+    diffBtns.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    level = btn.dataset.level;
+    restart();
+  }));
+
+  // === Отрисовка ===
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.index = i;
+      cell.addEventListener('click', () => onCellClick(i));
+      boardEl.appendChild(cell);
+    }
+  }
+
+  // Полная отрисовка клетки (только для новой партии или новой клетки)
+  function updateCell(i) {
+    const cell = boardEl.children[i];
+    const val = board[i];
+    cell.classList.remove('last', 'win', 'taken', 'x', 'o');
+
+    if (val) {
+      cell.classList.add('taken', val.toLowerCase());
+      cell.innerHTML = val === 'X' ? SVG_X : SVG_O;
+    } else {
+      cell.innerHTML = '';
+    }
+    if (i === lastMoveIndex) cell.classList.add('last');
+  }
+
+  // Снимает ТОЛЬКО подсветку последнего хода. Символ и его анимацию НЕ трогает!
+  function clearLast(i) {
+    if (i === -1 || i === undefined || i === null) return;
+    const cell = boardEl.children[i];
+    if (!cell) return;
+    cell.classList.remove('last');
+    // Убираем bounce-анимацию с SVG, не перерисовывая его
+    const svg = cell.querySelector('svg');
+    if (svg) {
+      svg.style.animation = 'none';
+      void svg.offsetWidth; // force reflow
+      svg.style.animation = '';
+    }
+  }
+
+  function renderAll() {
+    for (let i = 0; i < 9; i++) updateCell(i);
+  }
+
+  function onCellClick(i) {
+    if (gameOver || board[i] || aiThinking) return;
+    if (mode === 'pve' && current !== HUMAN) return;
+    makeMove(i, current);
+    if (gameOver) return;
+
+    if (mode === 'pve') {
+      current = AI;
+      statusEl.textContent = 'ИИ думает...';
+      aiThinking = true;
+      setTimeout(() => { aiThinking = false; aiMove(); }, 350);
+    } else {
+      current = current === 'X' ? 'O' : 'X';
+      statusEl.textContent = `Ход: ${current}`;
+    }
+  }
+
+  function makeMove(i, player) {
+    const prevLast = lastMoveIndex;
+    board[i] = player;
+    lastMoveIndex = i;
+
+    // 1. Снимаем только .last с прошлой клетки (символ не трогаем!)
+    clearLast(prevLast);
+
+    // 2. Отрисовываем ТОЛЬКО новую клетку
+    updateCell(i);
+
+    const win = checkWin(player);
+
+    if (win) {
+      gameOver = true;
+      if (player === 'X') score.X++; else score.O++;
+      updateScoreUI();
+      win.forEach(idx => boardEl.children[idx].classList.add('win'));
+      statusEl.textContent = mode === 'pvp'
+        ? `Победил ${player}! 🎉`
+        : (player === HUMAN ? 'Ты победил! 🎉' : 'ИИ победил! 🤖');
+      return;
+    }
+    if (board.every(c => c)) {
+      gameOver = true;
+      score.draw++;
+      updateScoreUI();
+      statusEl.textContent = 'Ничья! 🤝';
+      return;
+    }
+  }
+
+  function aiMove() {
+    if (gameOver) return;
+    let idx;
+    if (level === 'easy') idx = randomMove();
+    else if (level === 'medium') idx = Math.random() < 0.5 ? randomMove() : bestMove();
+    else idx = bestMove();
+    if (idx === undefined || idx === null) return;
+    makeMove(idx, AI);
+    if (!gameOver) {
+      current = HUMAN;
+      statusEl.textContent = 'Твой ход: X';
+    }
+  }
+
+  function randomMove() {
+    const empty = board.map((v, i) => v ? null : i).filter(v => v !== null);
+    return empty[Math.floor(Math.random() * empty.length)];
+  }
+
+  function bestMove() {
+    let bestScore = -Infinity, move = null;
+    for (let i = 0; i < 9; i++) {
+      if (!board[i]) {
+        board[i] = AI;
+        const s = minimax(board, 0, false);
+        board[i] = '';
+        if (s > bestScore) { bestScore = s; move = i; }
+      }
+    }
+    return move;
+  }
+
+  function minimax(b, depth, isMax) {
+    const winner = getWinner(b);
+    if (winner === AI) return 10 - depth;
+    if (winner === HUMAN) return depth - 10;
+    if (b.every(c => c)) return 0;
+    if (isMax) {
+      let best = -Infinity;
+      for (let i = 0; i < 9; i++) if (!b[i]) {
+        b[i] = AI; best = Math.max(best, minimax(b, depth+1, false)); b[i] = '';
+      }
+      return best;
+    } else {
+      let best = Infinity;
+      for (let i = 0; i < 9; i++) if (!b[i]) {
+        b[i] = HUMAN; best = Math.min(best, minimax(b, depth+1, true)); b[i] = '';
+      }
+      return best;
+    }
+  }
+
+  function getWinner(b) {
+    for (const combo of winCombos) {
+      const [a, b1, c] = combo;
+      if (b[a] && b[a] === b[b1] && b[a] === b[c]) return b[a];
+    }
+    return null;
+  }
+
+  function checkWin(player) {
+    for (const combo of winCombos) {
+      if (combo.every(i => board[i] === player)) return combo;
+    }
+    return null;
+  }
+
+  function restart() {
+    board = Array(9).fill('');
+    current = 'X';
+    gameOver = false;
+    aiThinking = false;
+    lastMoveIndex = -1;
+    statusEl.textContent = mode === 'pvp' ? 'Ход: X' : 'Твой ход: X';
+    buildBoard();
+    renderAll();
+  }
+
+  restartBtn.addEventListener('click', restart);
+
+  loadSettings();
+  updateScoreUI();
+  restart();
+</script>
+</body>
+</html>
